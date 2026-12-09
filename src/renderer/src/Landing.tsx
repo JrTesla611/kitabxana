@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { api } from "./lib";
+import { api, useVersion } from "./lib";
 import logo from "./logo.png";
 
 // Decorative shelf above the login card: [height, colour, tilted].
@@ -41,6 +41,7 @@ export function Landing({ setup, onIn }: { setup: boolean; onIn: () => void }) {
   const [pw2, setPw2] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const version = useVersion();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -111,7 +112,7 @@ export function Landing({ setup, onIn }: { setup: boolean; onIn: () => void }) {
       </section>
 
       <footer className="mx-auto w-full max-w-6xl px-6 pb-6 text-[13px] text-faint">
-        Məlumatlar yalnız bu kompüterdə saxlanılır.
+        Məlumatlar yalnız bu kompüterdə saxlanılır.{version && ` · Versiya ${version}`}
       </footer>
     </main>
   );

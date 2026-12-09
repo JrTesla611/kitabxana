@@ -1,9 +1,17 @@
+import { useEffect, useState } from "react";
 import type { Api } from "../../shared/types";
 
 declare global {
   interface Window { api: Api }
 }
 export const api = window.api;
+
+// App version, shown on screen so the librarian can say which one she runs.
+export function useVersion() {
+  const [v, setV] = useState("");
+  useEffect(() => { api.version().then(setV); }, []);
+  return v;
+}
 
 export { LOAN_DAYS, addDays, dueOf, fullName, statusOf, today, type Status } from "../../shared/loans";
 import { iso, type Status } from "../../shared/loans";

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Loan, LoanInput } from "../../shared/types";
 import { LoanForm, Modal } from "./LoanForm";
 import { Report } from "./Report";
-import { STATUS, api, dmy, dueOf, fullName, statusOf, today, type Status } from "./lib";
+import { STATUS, api, dmy, dueOf, fullName, statusOf, today, type Status, useVersion } from "./lib";
 import logo from "./logo.png";
 
 const FILTERS: [Status | "all", string][] = [["all", "Hamısı"], ["out", "Oxunur"], ["late", "Gecikir"], ["back", "Qaytarılıb"]];
@@ -168,6 +168,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [editing, setEditing] = useState<Loan | "new" | null>(null);
   const [pwOpen, setPwOpen] = useState(false);
   const [toast, setToast] = useState("");
+  const version = useVersion();
 
   const refresh = () => api.list().then(setLoans);
   useEffect(() => { refresh(); }, []);
@@ -224,6 +225,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface px-6">
         <img src={logo} alt="Kaspi" className="h-7 w-auto" />
         <span className="border-l border-line pl-3 text-[14px] font-semibold">Kitabxana</span>
+        {version && <span className="text-[12px] tabular-nums text-faint">v{version}</span>}
         <nav className="ml-6 flex gap-1">
           <button className={tabCls(tab === "loans")} onClick={() => setTab("loans")}>Verilən kitablar</button>
           <button className={tabCls(tab === "books")} onClick={() => setTab("books")}>Kitablar</button>
