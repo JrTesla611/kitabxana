@@ -52,6 +52,7 @@ export function parseWorkbook(path: string) {
     const returned = toDate(r[COL.returned], +given.date.slice(0, 4));
     const due = toDate(r[COL.due], +given.date.slice(0, 4));
     const fixed = [given, returned].some((d) => d?.guessed);
+    const backwards = returned && returned.date < given.date;
     const [first, ...rest] = full.split(" ");
     rows.push({
       cls: text(r[COL.cls]).toLowerCase(),
@@ -64,7 +65,11 @@ export function parseWorkbook(path: string) {
       given: given.date,
       due: due?.date ?? null,
       returned: returned?.date ?? null,
-      note: [text(r[COL.note]), fixed ? `Tarix düzəldildi: ${[r[COL.given], r[COL.returned]].filter(Boolean).join(" / ")}` : ""].filter(Boolean).join(" · "),
+      note: [
+        text(r[COL.note]),
+        fixed ? `Tarix düzəldildi: ${[r[COL.given], r[COL.returned]].filter(Boolean).join(" / ")}` : "",
+        backwards ? `Yoxlayın: qaytarılma tarixi verilmədən əvvəldir (${dmy(returned.date)})` : "",
+      ].filter(Boolean).join(" · "),
     });
   }
   return { rows, bad, sheets: wb.SheetNames.length };
@@ -102,15 +107,16 @@ export function writeReport(path: string, r: MonthReport) {
   const t = r.totals;
   add("Xülasə", [
     [`Kitabxana hesabatı — ${monthName(r.month)}`], [],
-    ["Bu ay verilən kitablar", t.given],
-    ["Bu ay qaytarılan kitablar", t.returned],
-    ["Bu ay verilib, hələ qaytarılmayıb", t.stillOut],
+    ["Verilən kitablar", t.given],
+    ["Qaytarılan kitablar", t.returned],
+    ["Verilib, hələ qaytarılmayıb", t.stillOut],
     ["Kitab götürən şagird sayı", t.students],
     ["Hazırda gecikən (bütün aylar)", t.lateNow],
   ], [38, 10]);
+  if (!r.month) add("Aylar", [["Ay", "Verilən", "Qaytarılan"], ...r.months.map(([m, g, b]) => [monthName(m), g, b])], [18, 10, 12]);
   add("Siniflər", [["Sinif", "Verilən kitab"], ...r.byClass], [10, 14]);
   add("Ən çox oxunan", [["Kitabın adı", "Neçə dəfə"], ...r.topBooks], [36, 12]);
-  add("Bu ayın siyahısı", [
+  add(r.month ? "Bu ayın siyahısı" : "Bütün siyahı", [
     ["Sinif", "Şagird", "İnventar nöm", "Kitabın adı", "Verilmə tarixi", "Qaytarılma tarixi"],
     ...r.given.map((l) => [l.cls, fullName(l), l.inv, l.title, dmy(l.given), dmy(l.returned)]),
   ], [8, 26, 12, 32, 14, 14]);

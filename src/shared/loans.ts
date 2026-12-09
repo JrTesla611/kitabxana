@@ -20,7 +20,8 @@ export const statusOf = (l: Loan): Status => (l.returned ? "back" : dueOf(l) < t
 export const fullName = (l: Pick<Loan, "first" | "last">) => `${l.first} ${l.last}`.trim();
 
 export const MONTHS = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "İyun", "İyul", "Avqust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"];
-export const monthName = (ym: string) => `${MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
+// "" means the whole period (every month).
+export const monthName = (ym: string) => (ym ? `${MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}` : "Bütün dövr");
 
 const tally = (keys: string[]) => {
   const m = new Map<string, number>();
@@ -28,7 +29,7 @@ const tally = (keys: string[]) => {
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "az"));
 };
 
-// Everything the monthly report shows; month is "YYYY-MM".
+// Everything the report shows; month is "YYYY-MM", or "" for all months.
 export function monthReport(loans: Loan[], month: string) {
   const given = loans.filter((l) => l.given.startsWith(month)).sort((a, b) => a.given.localeCompare(b.given));
   const returned = loans.filter((l) => l.returned?.startsWith(month));
@@ -46,6 +47,10 @@ export function monthReport(loans: Loan[], month: string) {
     byClass: tally(given.map((l) => l.cls || "—")),
     topBooks: tally(given.filter((l) => l.title).map((l) => l.title)).slice(0, 10),
     late: loans.filter((l) => statusOf(l) === "late").sort((a, b) => dueOf(a).localeCompare(dueOf(b))),
+    // Month by month: [month, given, returned], oldest first.
+    months: [...new Set(loans.flatMap((l) => [l.given.slice(0, 7), l.returned?.slice(0, 7) ?? ""]).filter(Boolean))]
+      .sort()
+      .map((m) => [m, loans.filter((l) => l.given.startsWith(m)).length, loans.filter((l) => l.returned?.startsWith(m)).length] as [string, number, number]),
   };
 }
 export type MonthReport = ReturnType<typeof monthReport>;

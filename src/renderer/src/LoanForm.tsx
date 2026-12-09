@@ -70,8 +70,11 @@ export function LoanForm({ loan, loans, onSave, onDelete, onClose }: {
   const setInv = (inv: string) => setF((p) => ({ ...p, inv, title: catalog.get(inv.trim()) ?? p.title }));
   const setGiven = (given: string) => setF((p) => ({ ...p, given, due: given ? addDays(given, LOAN_DAYS) : p.due }));
 
+  const backwards = !!f.returned && f.returned < f.given;
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (backwards) return;
     setBusy(true);
     const trim = (s: string) => s.replace(/\s+/g, " ").trim();
     await onSave({ ...f, cls: trim(f.cls).toLowerCase(), inv: trim(f.inv), first: trim(f.first), last: trim(f.last), studentId: trim(f.studentId), title: trim(f.title), note: trim(f.note), due: f.due || null, returned: f.returned || null });
@@ -114,6 +117,8 @@ export function LoanForm({ loan, loans, onSave, onDelete, onClose }: {
           <div><label className="label">Qaytarma müddəti</label><DateField value={f.due} onChange={(v) => set("due", v)} /></div>
           {loan && <div><label className="label">Qaytarıldı</label><DateField value={f.returned} onChange={(v) => set("returned", v)} /></div>}
         </fieldset>
+
+        {backwards && <p className="rounded-xl bg-bad/10 px-4 py-2.5 text-[14px] text-bad">Qaytarılma tarixi verilmə tarixindən əvvəl ola bilməz.</p>}
 
         <div><label className="label">Qeyd</label><input className="field" value={f.note} onChange={(e) => set("note", e.target.value)} /></div>
 

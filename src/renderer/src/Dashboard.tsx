@@ -63,6 +63,7 @@ function LoansTable({ loans, onEdit, onReturn }: { loans: Loan[]; onEdit: (l: Lo
               <td className="px-5 py-3.5">
                 <p className="font-medium">{fullName(l)}</p>
                 {l.studentId && <p className="font-mono text-[12px] text-faint">ID {l.studentId}</p>}
+                {l.note && <p className={`max-w-[260px] truncate text-[12px] ${l.note.includes("Yoxlayın") ? "text-bad" : "text-faint"}`} title={l.note}>{l.note}</p>}
               </td>
               <td className="max-w-[320px] px-5 py-3.5">
                 <p className="truncate">{l.title || <span className="text-faint">Adı yazılmayıb</span>}</p>

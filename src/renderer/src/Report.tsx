@@ -42,6 +42,7 @@ export function Report({ loans, onToast }: { loans: Loan[]; onToast: (m: string)
     <div className="space-y-6">
       <div className="flex items-center gap-3">
         <select className="field w-auto py-2.5 pr-10" value={month} onChange={(e) => setMonth(e.target.value)}>
+          <option value="">Bütün dövr (hamısı)</option>
           {months.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
         </select>
         <button className="btn-primary ml-auto" onClick={save}>Hesabatı Excel kimi saxla</button>
@@ -55,6 +56,29 @@ export function Report({ loans, onToast }: { loans: Loan[]; onToast: (m: string)
           </div>
         ))}
       </div>
+
+      {!month && (
+        <section className="card">
+          <h3 className="mb-4 text-[16px] font-semibold">Aylar üzrə</h3>
+          <table className="w-full text-left text-[14px]">
+            <thead className="text-[12px] uppercase tracking-[0.08em] text-faint">
+              <tr><th className="pb-2 font-medium">Ay</th><th className="pb-2 font-medium">Verilən</th><th className="pb-2 font-medium">Qaytarılan</th><th className="w-1/2" /></tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {r.months.map(([m, g, b]) => (
+                <tr key={m}>
+                  <td className="py-2.5 font-medium">{monthName(m)}</td>
+                  <td className="py-2.5 tabular-nums">{g}</td>
+                  <td className="py-2.5 tabular-nums text-muted">{b}</td>
+                  <td className="py-2.5">
+                    <span className="block h-2.5 rounded-full bg-bg"><span className="block h-full rounded-full bg-brand-ink" style={{ width: `${(g / Math.max(1, ...r.months.map((x) => x[1]))) * 100}%` }} /></span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <div className="grid grid-cols-2 gap-6">
         <section className="card">
