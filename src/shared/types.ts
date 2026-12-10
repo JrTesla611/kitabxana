@@ -35,6 +35,7 @@ export type Api = {
   importXlsx(): Promise<ImportResult>;
   exportXlsx(): Promise<string | null>;
   exportReport(month: string): Promise<string | null>;
+  exportTable(name: string, rows: (string | number)[][]): Promise<string | null>;
   version(): Promise<string>;
   updateState(): Promise<UpdateState>;
   onUpdate(cb: (s: UpdateState) => void): void;

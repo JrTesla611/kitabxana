@@ -3,6 +3,7 @@ import type { Loan, LoanInput } from "../../shared/types";
 import { LoanForm, Modal } from "./LoanForm";
 import { Report } from "./Report";
 import { STATUS, api, dmy, dueOf, fullName, statusOf, today, type Status, useVersion } from "./lib";
+import { LIST_HEADER, listRow } from "../../shared/loans";
 import logo from "./logo.png";
 
 const FILTERS: [Status | "all", string][] = [["all", "Hamısı"], ["out", "Oxunur"], ["late", "Gecikir"], ["back", "Qaytarılıb"]];
@@ -87,10 +88,11 @@ function LoansTable({ loans, onEdit, onReturn }: { loans: Loan[]; onEdit: (l: Lo
   );
 }
 
+type Book = { inv: string; title: string; times: number; holder: Loan | null };
+
 // Every distinct copy seen in the loans, keyed by inventory number (or title when the old sheet had none).
-function BooksTable({ loans, q }: { loans: Loan[]; q: string }) {
-  const books = useMemo(() => {
-    const m = new Map<string, { inv: string; title: string; times: number; holder: Loan | null }>();
+function bookList(loans: Loan[], q: string): Book[] {
+    const m = new Map<string, Book>();
     for (const l of [...loans].sort((a, b) => a.given.localeCompare(b.given))) {
       const k = l.inv || `t:${norm(l.title)}`;
       if (!l.inv && !l.title) continue;
@@ -103,8 +105,9 @@ function BooksTable({ loans, q }: { loans: Loan[]; q: string }) {
     return [...m.values()]
       .filter((b) => !q || norm(`${b.inv} ${b.title}`).includes(q))
       .sort((a, b) => +!a.title - +!b.title || a.title.localeCompare(b.title, "az"));
-  }, [loans, q]);
+}
 
+function BooksTable({ books }: { books: Book[] }) {
   return (
     <table className="w-full text-left text-[14px]">
       <thead className="sticky top-0 bg-surface text-[12px] uppercase tracking-[0.08em] text-faint">
@@ -187,6 +190,19 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         .sort((a, b) => b.given.localeCompare(a.given)),
     [loans, filter, q],
   );
+  const books = useMemo(() => bookList(loans, q), [loans, q]);
+
+  // Downloads exactly what the list shows; the file name says which filter and search made it.
+  const downloadList = async () => {
+    const parts = ["Kitabxana", tab === "loans" ? FILTERS.find(([k]) => k === filter)![1] : "Kitablar"];
+    if (query.trim()) parts.push(query.trim());
+    parts.push(dmy(today()));
+    const rows: (string | number)[][] = tab === "loans"
+      ? [LIST_HEADER, ...shown.map(listRow)]
+      : [["İnventar nöm", "Kitabın adı", "Neçə dəfə verilib", "Hazırda kimdədir", "Sinif"],
+         ...books.map((b) => [b.inv, b.title, b.times, b.holder ? fullName(b.holder) : "Rəfdədir", b.holder?.cls ?? ""])];
+    if (await api.exportTable(parts.join(" · "), rows)) setToast(`${rows.length - 1} sətir Excel-ə yazıldı`);
+  };
 
   const save = async (input: LoanInput) => {
     if (editing === "new") await api.add(input);
@@ -264,7 +280,11 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
               ))}
             </div>
           )}
-          {tab === "loans" && <p className="ml-auto text-[13px] tabular-nums text-faint">{shown.length} qeyd</p>}
+          <p className="ml-auto text-[13px] tabular-nums text-faint">{tab === "loans" ? shown.length : books.length} qeyd</p>
+          <button className="btn-ghost btn-sm" disabled={!(tab === "loans" ? shown.length : books.length)} onClick={downloadList}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14" /></svg>
+            Siyahını yüklə
+          </button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto rounded-2xl border border-line bg-surface">
@@ -280,7 +300,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
           ) : tab === "loans" ? (
             shown.length ? <LoansTable loans={shown} onEdit={setEditing} onReturn={markReturned} /> : <p className="p-10 text-center text-[15px] text-muted">Heç nə tapılmadı</p>
           ) : (
-            <BooksTable loans={loans} q={q} />
+            <BooksTable books={books} />
           )}
         </div>
         </>)}

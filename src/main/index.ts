@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import { join } from "node:path";
 import type { LoanInput } from "../shared/types";
 import { monthName, monthReport } from "../shared/loans";
-import { parseWorkbook, writeReport, writeWorkbook } from "./sheet";
+import { parseWorkbook, writeReport, writeTable, writeWorkbook } from "./sheet";
 import { setupUpdater } from "./updater";
 import * as store from "./store";
 
@@ -30,6 +30,12 @@ function createWindow() {
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL);
   else win.loadFile(join(__dirname, "../renderer/index.html"));
 }
+
+// Save dialog for every export. KITABXANA_SAVE_DIR skips it in tests and saves there under the suggested name.
+const saveDialog = async (opts: Electron.SaveDialogOptions) =>
+  process.env.KITABXANA_SAVE_DIR
+    ? { canceled: false, filePath: join(process.env.KITABXANA_SAVE_DIR, opts.defaultPath ?? "export.xlsx") }
+    : dialog.showSaveDialog(win, opts);
 
 // Everything except login/setup needs an unlocked session.
 const guarded = (channel: string, fn: (...args: any[]) => unknown) =>
@@ -68,7 +74,7 @@ app.whenReady().then(() => {
     return { ...store.importLoans(rows), bad, sheets };
   });
   guarded("xlsx:export", async () => {
-    const r = await dialog.showSaveDialog(win, {
+    const r = await saveDialog({
       title: "Excel kimi saxla",
       defaultPath: `Kitabxana ${new Date().toISOString().slice(0, 10)}.xlsx`,
       filters: [{ name: "Excel", extensions: ["xlsx"] }],
@@ -78,8 +84,19 @@ app.whenReady().then(() => {
     return r.filePath;
   });
 
+  guarded("xlsx:table", async (name: string, rows: unknown[][]) => {
+    if (!Array.isArray(rows) || !rows.every(Array.isArray)) throw new Error("Yanlış siyahı");
+    const r = await saveDialog({
+      title: "Siyahını saxla",
+      defaultPath: `${String(name).replace(/[\\/:*?"<>|]/g, "-")}.xlsx`,
+      filters: [{ name: "Excel", extensions: ["xlsx"] }],
+    });
+    if (r.canceled || !r.filePath) return null;
+    writeTable(r.filePath, String(name).split(" · ")[1] ?? "Siyahı", rows);
+    return r.filePath;
+  });
   guarded("xlsx:report", async (month: string) => {
-    const r = await dialog.showSaveDialog(win, {
+    const r = await saveDialog({
       title: "Hesabatı saxla",
       defaultPath: `Kitabxana hesabatı ${monthName(month)}.xlsx`,
       filters: [{ name: "Excel", extensions: ["xlsx"] }],

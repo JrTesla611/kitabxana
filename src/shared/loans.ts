@@ -17,6 +17,13 @@ export const dueOf = (l: Loan) => l.due ?? addDays(l.given, LOAN_DAYS);
 export type Status = "out" | "late" | "back";
 export const statusOf = (l: Loan): Status => (l.returned ? "back" : dueOf(l) < today() ? "late" : "out");
 
+// Column layout of exported lists. Same positions as the library's sheet, so an export imports back.
+export const LIST_HEADER = ["Sinif", "Şagird ID", "İnventar nöm", "Şagirdin adı və soyadı", "Kitabın adı", "say", "Verilmə tarixi", "Qaytarılma tarixi", "qeyd", "Qaytarma müddəti", "Status"];
+const dmy = (d: string | null) => (d ? d.split("-").reverse().join(".") : "");
+const STATUS_LABEL: Record<Status, string> = { out: "Oxunur", late: "Gecikir", back: "Qaytarılıb" };
+export const listRow = (l: Loan) =>
+  [l.cls, l.studentId, l.inv, fullName(l), l.title, l.count, dmy(l.given), dmy(l.returned), l.note, dmy(dueOf(l)), STATUS_LABEL[statusOf(l)]];
+
 export const fullName = (l: Pick<Loan, "first" | "last">) => `${l.first} ${l.last}`.trim();
 
 export const MONTHS = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "İyun", "İyul", "Avqust", "Sentyabr", "Oktyabr", "Noyabr", "Dekabr"];

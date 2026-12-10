@@ -75,6 +75,16 @@ export function parseWorkbook(path: string) {
   return { rows, bad, sheets: wb.SheetNames.length };
 }
 
+// Any table the screen is showing, as one sheet. Cells must be plain text or numbers.
+export function writeTable(path: string, sheet: string, rows: unknown[][]) {
+  const clean = rows.map((r) => r.map((c) => (typeof c === "number" ? c : String(c ?? ""))));
+  const ws = XLSX.utils.aoa_to_sheet(clean);
+  ws["!cols"] = (clean[0] ?? []).map((_, i) => ({ wch: Math.min(40, Math.max(6, ...clean.map((r) => String(r[i] ?? "").length + 2))) }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheet.replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Siyahı");
+  writeFileSync(path, XLSX.write(wb, { type: "buffer", bookType: "xlsx" }));
+}
+
 // One sheet per month, like the original file.
 export function writeWorkbook(path: string, loans: Loan[]) {
   const wb = XLSX.utils.book_new();

@@ -16,6 +16,7 @@ const api: Api = {
   importXlsx: call("xlsx:import"),
   exportXlsx: call("xlsx:export"),
   exportReport: call("xlsx:report"),
+  exportTable: call("xlsx:table"),
   version: call("app:version"),
   updateState: call("update:state"),
   onUpdate: (cb) => void ipcRenderer.on("update:state", (_e, s: UpdateState) => cb(s)),
